@@ -1,0 +1,8 @@
+{
+  "days": 240,
+  "warmup_days": 30,
+  "rebalance_days": 5,
+  "max_positions": 3,
+  "min_confidence": 0.62,
+  "target_gross_exposure": 0.95
+}

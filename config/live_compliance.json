@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "program_trading_report": {
+    "confirmed": false,
+    "broker_name": "",
+    "confirmation_reference": "",
+    "confirmed_at": null,
+    "reported_software": "AIQuantAgent",
+    "reported_version": ""
+  },
+  "broker_agreement": {
+    "confirmed": false,
+    "confirmation_reference": "",
+    "confirmed_at": null
+  },
+  "system_validation": {
+    "completed": false,
+    "record_reference": "",
+    "tested_at": null,
+    "valid_days": 90
+  },
+  "emergency_drill": {
+    "completed": false,
+    "record_reference": "",
+    "tested_at": null,
+    "valid_days": 90
+  },
+  "sources": [
+    "https://www.csrc.gov.cn/csrc/c100028/c7480577/content.shtml",
+    "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20250612_10781696.shtml",
+    "https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020250403603802169453.pdf"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "max_position_per_symbol_pct": 10.0,
+  "max_order_amount": 500000,
+  "max_daily_loss": 50000,
+  "duplicate_order_seconds": 30,
+  "max_data_delay_seconds": 3,
+  "max_orders_per_second": 1,
+  "max_orders_per_day": 100,
+  "max_cancel_ratio_pct": 50,
+  "max_consecutive_errors": 3,
+  "live_trading_locked": true,
+  "human_approval_required": true,
+  "paper_trading_enabled": true,
+  "risk_veto_enabled": true,
+  "run_mode": "paper"
+}

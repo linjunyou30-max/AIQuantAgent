@@ -1,0 +1,5 @@
+{
+  "cache_hours": 24,
+  "providers": ["eastmoney", "yahoo"],
+  "fallback_enabled": true
+}

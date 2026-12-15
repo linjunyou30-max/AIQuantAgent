@@ -1,0 +1,15 @@
+{
+  "preferred": "ths",
+  "live_trading_locked": true,
+  "human_confirm_required": true,
+  "ths": {
+    "client": "ths",
+    "automation_engine": "pywinauto",
+    "enable_order_placement": false,
+    "detect_process_only": true,
+    "readonly_enabled": true,
+    "ocr_freshness_seconds": 120,
+    "shadow_ack_timeout_seconds": 90,
+    "shadow_fill_timeout_seconds": 600
+  }
+}

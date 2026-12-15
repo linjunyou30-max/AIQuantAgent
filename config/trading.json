@@ -1,0 +1,7 @@
+{
+  "initial_cash": 1000000.0,
+  "commission_rate": 0.0003,
+  "min_commission": 5.0,
+  "sell_stamp_duty_rate": 0.0005,
+  "slippage_bps": 5
+}

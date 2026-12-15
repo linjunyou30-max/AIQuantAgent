@@ -1,0 +1,38 @@
+# Secrets and local environment overrides
+config/secret.env
+.env
+.env.*
+!.env.example
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Runtime state and potentially sensitive trading data
+data/
+database/
+logs/
+
+# Downloaded OCR runtime assets
+runtime/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+~$*

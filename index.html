@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Quant Agent</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./assets/styles.css?v=2.19.0" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <div class="brand">
+          <div class="brand-mark">AQ</div>
+          <div>
+            <div class="brand-title">AI Quant Agent</div>
+            <div class="brand-sub">Portable Console v2.19</div>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-page="overview">总览</button>
+          <button class="nav-item" data-page="candidates">候选池</button>
+          <button class="nav-item" data-page="research">AI研究</button>
+          <button class="nav-item" data-page="backtest">回测</button>
+          <button class="nav-item" data-page="trading">自动交易</button>
+          <button class="nav-item" data-page="risk">风控</button>
+          <button class="nav-item" data-page="logs">日志</button>
+          <button class="nav-item" data-page="settings">设置</button>
+        </nav>
+
+        <div class="runtime-card">
+          <div class="muted">运行时长</div>
+          <div class="runtime" id="runtime">00:00:00</div>
+          <div class="runtime-grid">
+            <span>模式</span><strong id="modeLabel">模拟盘</strong>
+            <span>版本</span><strong id="versionLabel">v2.19.0</strong>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="status-pills">
+            <button class="pill ghost" id="observeMode">观察模式</button>
+            <button class="pill success" id="paperMode">模拟盘运行中</button>
+            <button class="pill warn" id="liveLock">实盘锁定</button>
+            <button class="pill warn" id="adapterStatus">同花顺优先</button>
+            <button class="pill neutral" id="humanApproval">人工确认开启</button>
+            <button class="pill danger-soft" id="riskVeto">风控一票否决</button>
+            <button class="pill success" id="dataStatus">数据源待检测</button>
+            <button class="pill success" id="modelStatus">模型待检测</button>
+          </div>
+          <button class="panic" id="panicBtn">一键暂停</button>
+          <div class="system-time" id="systemTime">--:--:--</div>
+        </header>
+
+        <section class="page page-active" id="page-overview">
+          <div class="dashboard-grid">
+            <section class="panel agents-panel">
+              <div class="panel-title">智能体编排面板</div>
+              <div id="agentList" class="agent-list"></div>
+            </section>
+
+            <section class="panel trade-plan-panel" id="panel-trade-plan">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">今日交易计划</div>
+                  <div class="panel-sub"><span id="planDate">--</span> · 自动交易先走模拟盘，实盘需人工确认</div>
+                </div>
+                <div class="plan-stats">
+                  <span id="statPlans">计划 0</span>
+                  <span class="green" id="statPassed">通过 0</span>
+                  <span class="amber" id="statPending">待审批 0</span>
+                  <span class="red" id="statRejected">拒绝 0</span>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>代码</th>
+                      <th>名称</th>
+                      <th>方向</th>
+                      <th>目标仓位</th>
+                      <th>策略来源</th>
+                      <th>AI置信度</th>
+                      <th>风控结论</th>
+                      <th>状态</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tradePlanRows"></tbody>
+                </table>
+              </div>
+
+              <div class="split-title">待审批订单队列 <span>模拟盘自动执行，实盘必须人工确认</span></div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>代码</th>
+                      <th>名称</th>
+                      <th>方向</th>
+                      <th>数量</th>
+                      <th>AI</th>
+                      <th>风控</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="orderRows"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel account-panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">模拟账户概览</div>
+                  <div class="panel-sub">人民币 · Paper-01</div>
+                </div>
+                <button class="small-btn" id="refreshAccount">刷新</button>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title">净值曲线 <span class="green" id="equityValue">1.0000</span></div>
+                <svg id="equityChart" viewBox="0 0 360 130" role="img" aria-label="净值曲线"></svg>
+              </div>
+              <div class="metric-grid">
+                <div><span>总资产</span><strong id="totalAsset">1,000,000</strong></div>
+                <div><span>可用资金</span><strong id="cashValue">1,000,000</strong></div>
+                <div><span>持仓市值</span><strong id="marketValue">0</strong></div>
+                <div><span>总仓位</span><strong id="positionPct">0.00%</strong></div>
+                <div><span>累计盈亏</span><strong id="totalPnl">0</strong></div>
+                <div><span>最大回撤</span><strong id="maxDrawdown">0.00%</strong></div>
+              </div>
+              <div class="donut-row">
+                <div class="donut" aria-label="行业暴露图"></div>
+                <div class="legend">
+                  <div><i class="b1"></i>电力设备 22.13%</div>
+                  <div><i class="b2"></i>银行 15.32%</div>
+                  <div><i class="b3"></i>食品饮料 11.45%</div>
+                  <div><i class="b4"></i>电子 9.88%</div>
+                  <div><i class="b5"></i>医药生物 8.64%</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel risk-panel">
+              <div class="panel-title">硬风控开关 <span class="red">一票否决</span></div>
+              <div id="riskSwitches" class="risk-list"></div>
+              <div class="risk-actions">
+                <button class="danger-button" id="haltTrading">暂停新开仓</button>
+                <button class="danger-button outline" id="cancelAll">一键撤单</button>
+              </div>
+            </section>
+
+            <section class="panel audit-panel">
+              <div class="panel-title">审计日志</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>审批链</th>
+                      <th>状态</th>
+                      <th>详情</th>
+                    </tr>
+                  </thead>
+                  <tbody id="auditRows"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel ai-panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">AI 中文解释</div>
+                  <div class="panel-sub">对今日交易计划的可审计解释</div>
+                </div>
+                <button class="small-btn" id="exportReport">导出报告</button>
+              </div>
+              <div class="ai-copy" id="aiCopy"></div>
+              <div class="model-line">
+                模型：<span id="modelName">本地规则解释器</span> ·
+                状态：<span id="modelMode">离线降级</span> ·
+                生成时间：<span id="modelTime">--:--:--</span>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-candidates">
+          <div class="subpage-grid two">
+            <section class="panel">
+              <div class="panel-title">候选池排行</div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>排名</th><th>代码</th><th>名称</th><th>综合分</th><th>资金</th><th>趋势</th><th>AI风险</th>
+                    </tr>
+                  </thead>
+                  <tbody id="candidateRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">股票详情占位</div>
+              <div class="placeholder-kline">
+                <svg id="miniKline" viewBox="0 0 620 260"></svg>
+              </div>
+              <div class="ai-copy">
+                这里后续接入 K 线、MACD、RSI、资金流、财务摘要、新闻情绪和 AI 分析。第一版先把候选池与策略信号跑通。
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-research">
+          <div class="subpage-grid two">
+            <section class="panel">
+              <div class="panel-title">AI 研究任务</div>
+              <div class="research-list" id="researchList"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">研究员摘要</div>
+              <div class="ai-copy">
+                研究智能体将读取公告、新闻、行业热度、财务变化和资金流。它只提供解释与风险提示，不直接下单。最终交易必须由策略引擎和硬风控通过。
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-backtest">
+          <div class="subpage-grid two">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">策略回测曲线</div>
+                  <div class="panel-sub">使用当前自选股和趋势量价策略</div>
+                </div>
+                <button class="small-btn" id="runBacktest">运行回测</button>
+              </div>
+              <svg id="backtestChart" viewBox="0 0 720 310" role="img" aria-label="回测曲线"></svg>
+              <div class="model-line">回测时间：<span id="backtestTime">--</span> · 数据源：<span id="backtestSources">--</span></div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">模型与策略评估</div>
+              <div class="metric-grid tall">
+                <div><span>累计收益</span><strong id="btTotalReturn">--</strong></div>
+                <div><span>年化收益</span><strong id="btAnnualReturn">--</strong></div>
+                <div><span>最大回撤</span><strong id="btMaxDrawdown">--</strong></div>
+                <div><span>胜率</span><strong id="btWinRate">--</strong></div>
+                <div><span>夏普</span><strong id="btSharpe">--</strong></div>
+                <div><span>未来函数检查</span><strong class="green" id="btFutureCheck">--</strong></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">回测调仓样本</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr><th>日期</th><th>选入标的</th><th>换手</th><th>平均置信度</th></tr>
+                  </thead>
+                  <tbody id="backtestRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">回测说明</div>
+              <div class="ai-copy" id="backtestNote">
+                回测使用历史 K 线逐日推进，只使用当日及以前的数据生成信号。当前版本用于策略有效性初筛，不代表实盘收益。
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-trading">
+          <div class="subpage-grid two">
+            <section class="panel span-two" id="panel-live-readiness">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">最终版实盘就绪度</div>
+                  <div class="panel-sub" id="liveReadinessTitle">等待检查</div>
+                </div>
+                <div class="plan-stats">
+                  <span id="liveReadinessScore">0%</span>
+                  <span id="liveReadinessState" class="amber">待检查</span>
+                  <span>自动交易 <strong id="liveAutoTrade" class="red">禁止</strong></span>
+                </div>
+              </div>
+              <div class="ai-copy settings-copy" id="liveReadinessAction">
+                等待本地后端返回实盘就绪度。
+              </div>
+              <div class="adapter-status-grid readonly-checks live-readiness-grid" id="liveReadinessRows"></div>
+            </section>
+            <section class="panel span-two" id="panel-live-workflow">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">现场实采闭环向导</div>
+                  <div class="panel-sub" id="liveWorkflowTitle">等待检查</div>
+                </div>
+                <div class="panel-actions">
+                  <button class="small-btn primary ocr-capture-btn" data-ocr-page="funds">采资金</button>
+                  <button class="small-btn ocr-capture-btn" data-ocr-page="orders">采委托</button>
+                  <button class="small-btn ocr-capture-btn" data-ocr-page="fills">采成交</button>
+                  <button class="small-btn" id="workflowReconcileAll">全部对账</button>
+                </div>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>闭环进度</span><strong id="liveWorkflowScore">0%</strong></div>
+                <div><span>当前阶段</span><strong id="liveWorkflowState" class="amber">待检查</strong></div>
+                <div><span>阻断数量</span><strong id="liveWorkflowBlockers">--</strong></div>
+                <div><span>真实执行</span><strong class="red">禁止</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="liveWorkflowAction">
+                等待本地后端返回现场闭环状态。
+              </div>
+              <div class="adapter-status-grid readonly-checks" id="liveWorkflowRows"></div>
+            </section>
+            <section class="panel span-two" id="panel-execution-preview">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">订单级实盘前检查</div>
+                  <div class="panel-sub">复核数据、账户、风控、坐标和撤单回路，不操作真实客户端</div>
+                </div>
+                <button class="small-btn primary" id="runExecutionPreview">运行检查</button>
+              </div>
+              <div class="calibration-toolbar">
+                <label for="executionPreviewOrder">待审批订单</label>
+                <select id="executionPreviewOrder" aria-label="执行预演订单"></select>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>检查得分</span><strong id="executionPreviewStatus">未运行</strong></div>
+                <div><span>坐标映射</span><strong id="executionPreviewMapping">0 / 8</strong></div>
+                <div><span>阻断数量</span><strong id="executionPreviewBlockerCount">--</strong></div>
+                <div><span>真实执行</span><strong class="red">禁止</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="executionPreviewMessage">选择待审批订单后运行实盘前检查。</div>
+              <div class="split-title">分类检查</div>
+              <div class="preflight-groups" id="executionPreflightChecks"></div>
+              <div class="split-title">预演步骤</div>
+              <div class="adapter-status-grid readonly-checks" id="executionPreviewSteps"></div>
+              <div class="split-title">下一步动作</div>
+              <div class="adapter-status-grid readonly-checks" id="executionPreviewBlockers"></div>
+            </section>
+            <section class="panel span-two" id="panel-live-shadow">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">实盘影子执行</div>
+                  <div class="panel-sub">持久化订单生命周期，只读取同花顺委托与成交</div>
+                </div>
+                <div class="panel-actions">
+                  <button class="small-btn primary" id="startShadowSession">建立会话</button>
+                  <button class="small-btn" id="reconcileShadowSession">只读对账</button>
+                  <button class="small-btn" id="reconcileAllShadowSessions">全部对账</button>
+                </div>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>会话数量</span><strong id="shadowSessionCount">0</strong></div>
+                <div><span>最新状态</span><strong id="shadowLatestState">未建立</strong></div>
+                <div><span>超时告警</span><strong id="shadowTimeoutCount">0</strong></div>
+                <div><span>真实发送</span><strong class="red">禁止</strong></div>
+              </div>
+              <div class="adapter-status-grid readonly-checks" id="liveShadowRows"></div>
+            </section>
+            <section class="panel span-two" id="panel-live-authorization">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">实盘执行授权防线</div>
+                  <div class="panel-sub">短时挑战、一次性令牌、幂等限频与连续错误熔断</div>
+                </div>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>执行驱动</span><strong id="liveGuardDriver" class="red">未配置</strong></div>
+                <div><span>有效授权</span><strong id="liveGuardActive">0</strong></div>
+                <div><span>今日申报</span><strong id="liveGuardToday">0</strong></div>
+                <div><span>连续错误</span><strong id="liveGuardErrors">0</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="liveGuardMessage">等待本地后端返回执行授权状态。</div>
+              <div class="adapter-status-grid readonly-checks" id="liveGuardRows"></div>
+            </section>
+            <section class="panel" id="panel-trading-mode">
+              <div class="panel-title">自动交易执行器</div>
+              <div class="mode-cards">
+                <div class="mode-card active"><strong>观察模式</strong><span>只生成信号</span></div>
+                <div class="mode-card active"><strong>模拟盘</strong><span>自动执行</span></div>
+                <div class="mode-card locked"><strong>实盘</strong><span>锁定，需人工确认</span></div>
+              </div>
+              <div class="ai-copy">
+                当前版本内置模拟盘执行适配器。后续可以添加 MiniQMT、easytrader、vn.py 适配器，但所有适配器必须经过风控智能体审核。
+              </div>
+            </section>
+            <section class="panel" id="panel-execution-rules">
+              <div class="panel-title">执行规则</div>
+              <div class="check-list">
+                <div>✓ 策略信号不能绕过风控</div>
+                <div>✓ 实盘默认锁定</div>
+                <div>✓ 重复下单拦截</div>
+                <div>✓ 数据延迟超过 3 秒停止新开仓</div>
+                <div>✓ 一键暂停优先级最高</div>
+              </div>
+            </section>
+            <section class="panel" id="panel-broker-readonly">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">同花顺只读账户</div>
+                  <div class="panel-sub">读取真实账户状态，不执行真实下单</div>
+                </div>
+                <button class="small-btn" id="refreshBrokerReadOnly">刷新只读</button>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>读取状态</span><strong id="brokerReadStatus">待检测</strong></div>
+                <div><span>账户号</span><strong id="brokerAccountId">--</strong></div>
+                <div><span>可用资金</span><strong id="brokerCash">--</strong></div>
+                <div><span>总资产</span><strong id="brokerAsset">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="brokerReadMessage">
+                v0.9 只读取同花顺账户状态，不会执行真实买入、卖出或撤单。
+              </div>
+            </section>
+            <section class="panel" id="panel-broker-positions">
+              <div class="panel-title">同花顺只读持仓</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr><th>代码</th><th>名称</th><th>数量</th><th>可用</th><th>成本</th><th>现价</th><th>盈亏</th></tr>
+                  </thead>
+                  <tbody id="brokerPositionRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="panel-paper-positions">
+              <div class="panel-title">模拟持仓</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>代码</th><th>名称</th><th>数量</th><th>成本价</th><th>现价</th><th>市值</th><th>浮动盈亏</th>
+                    </tr>
+                  </thead>
+                  <tbody id="positionRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="panel-broker-orders">
+              <div class="panel-title">同花顺只读委托/成交</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr><th>类型</th><th>时间</th><th>代码</th><th>方向</th><th>数量</th><th>价格</th><th>状态</th></tr>
+                  </thead>
+                  <tbody id="brokerOrderRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="panel-paper-fills">
+              <div class="panel-title">最近成交</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>时间</th><th>代码</th><th>方向</th><th>数量</th><th>成交价</th><th>费用</th><th>滑点</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fillRows"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-risk">
+          <div class="subpage-grid two">
+            <section class="panel" id="panel-risk-config">
+              <div class="panel-title">风控配置</div>
+              <div id="riskConfigRows" class="risk-config"></div>
+            </section>
+            <section class="panel" id="panel-risk-breakers">
+              <div class="panel-title">熔断记录</div>
+              <div class="ai-copy">
+                暂无严重熔断。最近一次软拦截：002594 风控减仓策略拒绝，原因是单票目标仓位为 0 且波动率高于阈值。
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-logs">
+          <section class="panel full">
+            <div class="panel-title">系统日志</div>
+            <div class="terminal" id="terminalLog"></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-settings">
+          <div class="subpage-grid two">
+            <section class="panel" id="panel-data-source">
+              <div class="panel-title">行情数据源</div>
+              <div class="settings-grid">
+                <label>主数据源 <select><option>akshare</option><option>adata</option><option>efinance</option></select></label>
+              </div>
+              <div class="ai-copy settings-copy">
+                当前数据源：<strong id="dataHealthText">待检测</strong><br />
+                用于候选股、交易计划和回测。备用数据只能用于演示，不能作为实盘依据。
+              </div>
+            </section>
+            <section class="panel" id="panel-model-config">
+              <div class="panel-title">AI 模型配置</div>
+              <div class="settings-grid">
+                <label>AI 模型 <select><option>DeepSeek v4 Flash</option><option>DeepSeek v4 Pro</option><option>Ollama 本地</option></select></label>
+              </div>
+              <div class="ai-copy settings-copy">
+                当前 AI Key 状态：<strong id="keyStatus">待检测</strong><br />
+                当前解释来源：<strong id="aiSource">本地规则解释器</strong><br />
+                API Key 只从本机环境变量或 config/secret.env 读取，不会写入页面。
+              </div>
+            </section>
+            <section class="panel" id="panel-portable-mode">
+              <div class="panel-title">便携模式</div>
+              <div class="ai-copy">
+                第一版作为便携式本地控制台运行。配置、数据、日志和报告都保留在 `AIQuantAgent` 文件夹下，后续可以加 EXE 启动器。
+              </div>
+            </section>
+            <section class="panel" id="panel-symbols">
+              <div class="panel-title">自选股管理</div>
+              <div class="symbol-form">
+                <input id="symbolCode" maxlength="6" inputmode="numeric" placeholder="代码，如 000001" />
+                <input id="symbolName" placeholder="名称，如 平安银行" />
+                <button class="small-btn" id="addSymbol">添加/更新</button>
+              </div>
+              <div class="table-wrap compact symbol-table">
+                <table>
+                  <thead>
+                    <tr><th>代码</th><th>名称</th><th>操作</th></tr>
+                  </thead>
+                  <tbody id="symbolRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="panel-ths-status">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">同花顺状态</div>
+                  <div class="panel-sub">只检测客户端状态，不执行真实下单</div>
+                </div>
+                <button class="small-btn" id="refreshAdapter">刷新检测</button>
+              </div>
+              <div class="settings-grid">
+                <label>交易适配器 <select id="adapterSelect"><option>同花顺客户端优先</option><option>模拟盘执行适配器</option><option disabled>MiniQMT 适配器</option><option disabled>easytrader 适配器</option></select></label>
+              </div>
+              <div class="adapter-status-grid">
+                <div><span>首选平台</span><strong id="adapterPreferred">同花顺客户端</strong></div>
+                <div><span>连接状态</span><strong id="adapterConnected">待检测</strong></div>
+                <div><span>登录状态</span><strong id="adapterLogin">未知</strong></div>
+                <div><span>实盘权限</span><strong id="adapterLock">锁定</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="adapterMessage">
+                同花顺适配器会先检测本机环境和客户端进程。真实下单仍保持锁定，必须后续单独开启。
+              </div>
+              <div class="adapter-status-grid readonly-checks" id="brokerCheckRows"></div>
+            </section>
+            <section class="panel" id="panel-ths-window">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">同花顺窗口扫描</div>
+                  <div class="panel-sub">定位窗口标题，为后续控件映射做准备</div>
+                </div>
+                <button class="small-btn" id="scanThsWindow">刷新扫描</button>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>扫描状态</span><strong id="windowScanStatus">待扫描</strong></div>
+                <div><span>可见窗口</span><strong id="windowVisibleCount">--</strong></div>
+                <div><span>自动化依赖</span><strong id="windowAutomation">待检测</strong></div>
+                <div><span>映射状态</span><strong id="windowMappingReady">未完成</strong></div>
+                <div><span>最后扫描</span><strong id="windowScanTime">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="windowScanMessage">
+                打开并登录同花顺交易客户端后，点击刷新扫描。
+              </div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr><th>PID</th><th>进程</th><th>窗口标题</th></tr>
+                  </thead>
+                  <tbody id="windowScanRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="panel-mapping-targets">
+              <div class="panel-title">控件映射清单</div>
+              <div class="adapter-status-grid readonly-checks" id="mappingTargetRows"></div>
+            </section>
+            <section class="panel" id="panel-control-scan">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">同花顺控件扫描</div>
+                  <div class="panel-sub">只读识别控件，不点击、不输入、不下单</div>
+                </div>
+                <button class="small-btn" id="scanThsControls">扫描控件</button>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>扫描状态</span><strong id="controlScanStatus">未扫描</strong></div>
+                <div><span>控件数量</span><strong id="controlCount">0</strong></div>
+                <div><span>候选数量</span><strong id="controlCandidateCount">0</strong></div>
+                <div><span>映射候选</span><strong id="controlMappingReady">未完成</strong></div>
+                <div><span>最后扫描</span><strong id="controlScanTime">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="controlScanMessage">
+                尚未执行控件扫描。请先确认同花顺交易窗口已打开，再点击扫描控件。
+              </div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr><th>映射目标</th><th>候选控件</th><th>类型</th><th>置信</th></tr>
+                  </thead>
+                  <tbody id="controlCandidateRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="panel-control-targets">
+              <div class="panel-title">控件候选确认</div>
+              <div class="adapter-status-grid readonly-checks" id="controlTargetRows"></div>
+            </section>
+            <section class="panel" id="panel-ocr-scan">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">同花顺截图识别</div>
+                  <div class="panel-sub">采集当前交易查询页，不点击、不输入、不下单</div>
+                </div>
+                <div class="inline-actions">
+                  <button class="small-btn" id="refreshOcrScan">刷新状态</button>
+                  <button class="small-btn primary ocr-capture-btn" data-ocr-page="funds">采资金</button>
+                  <button class="small-btn ocr-capture-btn" data-ocr-page="orders">采委托</button>
+                  <button class="small-btn ocr-capture-btn" data-ocr-page="fills">采成交</button>
+                </div>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>采集状态</span><strong id="ocrScanStatus">未采集</strong></div>
+                <div><span>OCR 引擎</span><strong id="ocrEngineStatus">待检测</strong></div>
+                <div><span>目标页面</span><strong id="ocrExpectedPage">自动识别</strong></div>
+                <div><span>实际页面</span><strong id="ocrActualPage">--</strong></div>
+                <div><span>资金字段</span><strong id="ocrAccountFields">0</strong></div>
+                <div><span>持仓数量</span><strong id="ocrPositionCount">0</strong></div>
+                <div><span>最后采集</span><strong id="ocrScanTime">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="ocrScanMessage">
+                请先打开同花顺交易窗口的“查询 → 资金股份 / 当日委托 / 当日成交”页面，再点击采集当前页。
+              </div>
+              <div class="ocr-preview">
+                <img id="ocrPreviewImage" alt="暂无截图" />
+              </div>
+            </section>
+            <section class="panel" id="panel-ocr-checks">
+              <div class="panel-title">截图识别检查</div>
+              <div class="adapter-status-grid readonly-checks" id="ocrCheckRows"></div>
+            </section>
+            <section class="panel span-two" id="panel-ocr-calibration">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">截图坐标校准</div>
+                  <div class="panel-sub">只保存截图坐标，不控制真实客户端</div>
+                </div>
+                <div class="inline-actions">
+                  <button class="small-btn" id="refreshOcrMapping">刷新</button>
+                  <button class="small-btn" id="removeOcrCoordinate">删除当前点</button>
+                  <button class="small-btn danger-soft" id="clearOcrCoordinates">全部清空</button>
+                </div>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>校准状态</span><strong id="ocrMappingStatus">未开始</strong></div>
+                <div><span>必需坐标</span><strong id="ocrMappingCount">0 / 8</strong></div>
+                <div><span>环境绑定</span><strong id="ocrMappingEnvironment">待确认</strong></div>
+                <div><span>真实控制</span><strong class="amber">禁止</strong></div>
+                <div><span>最后更新</span><strong id="ocrMappingTime">--</strong></div>
+              </div>
+              <div class="calibration-toolbar">
+                <label for="ocrCalibrationTarget">标记目标</label>
+                <select id="ocrCalibrationTarget" aria-label="坐标校准目标"></select>
+              </div>
+              <div class="ocr-calibration-stage" id="ocrCalibrationStage">
+                <img id="ocrCalibrationImage" alt="暂无可校准截图" />
+                <div class="ocr-calibration-markers" id="ocrCalibrationMarkers"></div>
+              </div>
+              <div class="ai-copy settings-copy" id="ocrMappingMessage">等待读取已有交易窗口截图。</div>
+              <div class="adapter-status-grid readonly-checks" id="ocrMappingTargetRows"></div>
+            </section>
+            <section class="panel" id="panel-ocr-snapshots">
+              <div class="panel-title">截图页面快照</div>
+              <div class="adapter-status-grid readonly-checks" id="ocrSnapshotRows"></div>
+            </section>
+            <section class="panel" id="panel-ocr-history">
+              <div class="panel-title">最近采集记录</div>
+              <div class="adapter-status-grid readonly-checks capture-history" id="ocrCaptureHistoryRows"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">截图区域切片</div>
+              <div class="adapter-status-grid readonly-checks" id="ocrRegionRows"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">OCR 资金字段</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead><tr><th>字段</th><th>值</th></tr></thead>
+                  <tbody id="ocrAccountRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">OCR 持仓识别</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead><tr><th>代码</th><th>名称</th><th>数量</th><th>可用</th><th>成本</th><th>现价</th><th>盈亏</th></tr></thead>
+                  <tbody id="ocrPositionRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">远航内置 Python 验证</div>
+                  <div class="panel-sub">验证内置 Python 是否具备账户、持仓、委托、成交和交易 API</div>
+                </div>
+                <button class="small-btn" id="refreshYhProbe">刷新结果</button>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>验证状态</span><strong id="yhProbeStatus">未验证</strong></div>
+                <div><span>Python 版本</span><strong id="yhProbePython">--</strong></div>
+                <div><span>候选数量</span><strong id="yhProbeCandidateCount">0</strong></div>
+                <div><span>最后回传</span><strong id="yhProbeTime">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="yhProbeMessage">
+                尚未收到远航版内置 Python 探针结果。
+              </div>
+              <div class="ai-copy settings-copy">
+                探针脚本：<strong>AIQuantAgent/tools/yh_python_probe.py</strong><br />
+                在远航版 Python 编辑器运行此脚本。它只探测环境和 API 名称，不会买入、卖出、撤单或读取密码。
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">远航模块支持</div>
+              <div class="adapter-status-grid readonly-checks" id="yhModuleRows"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">远航能力候选</div>
+              <div class="adapter-status-grid readonly-checks" id="yhCapabilityRows"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">远航桥接运行向导</div>
+                  <div class="panel-sub">确认脚本是否已放入远航版，并显示下一步操作</div>
+                </div>
+                <button class="small-btn" id="refreshYhBridgeInstall">刷新安装</button>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>安装状态</span><strong id="yhBridgeInstallStatus">待检测</strong></div>
+                <div><span>源脚本</span><strong id="yhBridgeSourceStatus">待检测</strong></div>
+                <div><span>安装时间</span><strong id="yhBridgeInstallTime">--</strong></div>
+                <div><span>文件大小</span><strong id="yhBridgeInstallSize">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="yhBridgeInstallMessage">
+                正在等待远航桥接安装状态。
+              </div>
+              <div class="path-list">
+                <div><span>源文件</span><strong id="yhBridgeSourcePath">AIQuantAgent/tools/yh_readonly_bridge.py</strong></div>
+                <div><span>目标文件</span><strong id="yhBridgeTargetPath">C:\同花顺远航版\transaction\script\我的策略\AIQuantAgent只读桥接.py</strong></div>
+                <div><span>下一步</span><strong id="yhBridgeNextAction">运行远航版内的只读桥接脚本。</strong></div>
+              </div>
+              <ol class="step-list" id="yhBridgeRunSteps">
+                <li><span>1</span>刷新安装状态后显示运行步骤。</li>
+              </ol>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">远航只读桥接</div>
+                  <div class="panel-sub">读取资金、持仓和委托回传，不执行买卖撤单</div>
+                </div>
+                <button class="small-btn" id="refreshYhBridge">刷新桥接</button>
+              </div>
+              <div class="broker-status-grid">
+                <div><span>桥接状态</span><strong id="yhBridgeStatus">未运行</strong></div>
+                <div><span>资金字段</span><strong id="yhBridgeAccountFields">0</strong></div>
+                <div><span>持仓数量</span><strong id="yhBridgePositionCount">0</strong></div>
+                <div><span>委托数量</span><strong id="yhBridgeOrderCount">0</strong></div>
+                <div><span>最后回传</span><strong id="yhBridgeTime">--</strong></div>
+              </div>
+              <div class="ai-copy settings-copy" id="yhBridgeMessage">
+                尚未收到远航版只读桥接回传。
+              </div>
+              <div class="ai-copy settings-copy">
+                只读桥接脚本：<strong>AIQuantAgent/tools/yh_readonly_bridge.py</strong><br />
+                目标位置：<strong>C:\同花顺远航版\transaction\script\我的策略\AIQuantAgent只读桥接.py</strong>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">远航真实资金字段</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead><tr><th>字段</th><th>值</th></tr></thead>
+                  <tbody id="yhBridgeAccountRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">远航真实持仓回传</div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead><tr><th>代码</th><th>名称</th><th>数量</th><th>可用</th><th>成本</th><th>盈亏</th></tr></thead>
+                  <tbody id="yhBridgePositionRows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-title">远航接口标记</div>
+              <div class="adapter-status-grid readonly-checks" id="yhBridgeFlagRows"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./assets/app.js?v=2.19.0"></script>
+  </body>
+</html>
